@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<!-- saved from url=(0042)file:///Users/billy/Downloads/index_1.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlightWall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link href="./FlightWall_files/css2" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;color:#fff;font-family:'Inter',sans-serif;width:100%;height:100%;overflow:hidden}
+#root{width:100vw;height:100vh;position:relative;overflow:hidden;background:#000}
+
+/* ── SCREENS ── */
+.screen{display:none;flex-direction:column;width:100%;height:100%;background:#000;
+  padding:clamp(16px,3vh,36px) clamp(16px,3vw,48px);
+  position:absolute;top:0;left:0;animation:fadeIn .25s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ── NAV ── */
+.topbar{display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:clamp(12px,2.5vh,32px);flex-shrink:0}
+.back-btn{font-size:clamp(28px,5vw,56px);color:#fff;cursor:pointer;
+  background:none;border:none;padding:0;font-weight:300;line-height:1}
+.plane-btn{font-size:clamp(24px,4vw,48px);cursor:pointer;
+  background:none;border:none;padding:0;color:#fff;line-height:1}
+.screen-label{font-size:clamp(18px,3.5vw,42px);font-weight:700;color:#39FF14;
+  margin-bottom:clamp(14px,2.5vh,36px);flex-shrink:0}
+
+/* ── BUTTONS ── */
+.green-btn{background:#39FF14;color:#000;font-family:'Inter',sans-serif;
+  font-size:clamp(18px,3.5vw,48px);font-weight:900;
+  padding:clamp(14px,2.5vh,32px) clamp(16px,2.5vw,36px);
+  border:none;cursor:pointer;width:100%;text-align:left;display:block;
+  margin-bottom:clamp(10px,1.8vh,24px);border-radius:2px;transition:filter .1s}
+.green-btn:hover{filter:brightness(1.1)}
+.green-btn:active{filter:brightness(0.88)}
+.green-btn.sm{font-size:clamp(14px,2.2vw,32px);
+  padding:clamp(10px,1.8vh,22px) clamp(12px,2vw,28px)}
+
+/* ── INPUTS ── */
+.input-row{display:flex;gap:0;margin-top:clamp(6px,1vh,12px)}
+.input-row input{flex:1;background:#fff;color:#333;
+  font-size:clamp(16px,2.8vw,38px);font-weight:400;
+  padding:clamp(12px,2vh,26px) clamp(14px,2vw,28px);
+  border:none;font-family:'Inter',sans-serif;outline:none;min-width:0}
+.input-row input::placeholder{color:#aaa}
+.input-row .enter-btn{background:#39FF14;color:#000;
+  font-size:clamp(15px,2.5vw,34px);font-weight:900;
+  padding:clamp(12px,2vh,26px) clamp(16px,2.5vw,36px);
+  border:none;cursor:pointer;font-family:'Inter',sans-serif;
+  white-space:nowrap;flex-shrink:0}
+.input-row .enter-btn:hover{filter:brightness(1.1)}
+.status-msg{color:#39FF14;font-size:clamp(12px,1.8vw,22px);
+  font-weight:700;margin-top:clamp(8px,1.5vh,20px);min-height:1.4em}
+
+/* ── DISPLAY SCREEN LAYOUT ── */
+/* The display screen uses a column layout:
+   topbar (fixed) / main-card (flex:1, fills space) / ticker (fixed bottom) */
+#scr-display, #scr-flight-status{padding-bottom:0}
+
+.display-main{
+  flex:1;display:flex;flex-direction:column;
+  justify-content:space-between;overflow:hidden;
+  min-height:0;
+}
+
+/* Logo + info side by side, logo is square = 28vmin */
+.flight-board{
+  display:flex;gap:clamp(16px,3vw,52px);
+  align-items:stretch;flex:1;min-height:0;
+  padding-bottom:clamp(8px,1.5vh,20px);
+}
+
+.logo-wrap{
+  flex-shrink:0;
+  width:clamp(100px,28vmin,340px);
+  display:flex;flex-direction:column;
+}
+.logo-box{
+  flex:1;background:#1a40cc;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;position:relative;border-radius:2px;
+  min-height:clamp(100px,28vmin,340px);
+}
+.logo-box img{width:90%;height:90%;object-fit:contain;display:none}
+.logo-txt{
+  font-size:clamp(18px,5vmin,64px);font-weight:900;color:#fff;
+  display:none;align-items:center;justify-content:center;
+  width:100%;height:100%;text-align:center
+}
+.logo-stripe{height:clamp(6px,1.2vmin,16px);width:100%;flex-shrink:0}
+
+/* Right side info — fills remaining width */
+.flight-info{
+  flex:1;min-width:0;display:flex;flex-direction:column;
+  justify-content:center;gap:clamp(4px,1vh,14px);
+}
+.fi-label{
+  font-size:clamp(12px,1.8vw,28px);font-weight:700;
+  color:#39FF14;letter-spacing:0.04em;flex-shrink:0
+}
+.fi-airline{
+  font-size:clamp(28px,6vw,96px);font-weight:900;color:#fff;
+  line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0
+}
+.fi-route{
+  font-size:clamp(22px,4.8vw,80px);font-weight:800;color:#fff;
+  line-height:1.05;flex-shrink:0
+}
+.fi-type{
+  font-size:clamp(18px,3.8vw,64px);font-weight:800;color:#fff;flex-shrink:0
+}
+
+/* Stats row below the board */
+.flight-stats{flex-shrink:0;padding:clamp(6px,1vh,16px) 0}
+.stat-line{
+  font-size:clamp(16px,3vw,52px);font-weight:800;color:#fff;
+  line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.status-line{
+  font-size:clamp(22px,4.5vw,72px);font-weight:900;
+  margin-top:clamp(4px,0.8vh,12px);flex-shrink:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.status-green{color:#39FF14}
+.status-yellow{color:#FFD700}
+.status-red{color:#FF3333}
+
+/* ── TICKER ── */
+.ticker{
+  flex-shrink:0;height:clamp(28px,4.5vh,52px);
+  background:#050505;border-top:1px solid #111;
+  overflow:hidden;display:flex;align-items:center;
+  position:relative;
+}
+.ticker-track{
+  display:flex;white-space:nowrap;
+  animation:tickerScroll 30s linear infinite;
+  font-size:clamp(11px,1.6vw,22px);font-weight:700;
+  color:#39FF14;letter-spacing:0.08em;
+}
+.ticker-track span{padding:0 clamp(20px,3vw,48px)}
+.ticker-track .dim{color:#1a4a1a}
+@keyframes tickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── DOTS ── */
+.counter-bar{
+  display:flex;justify-content:center;gap:clamp(5px,0.8vw,12px);
+  padding:clamp(4px,0.8vh,10px) 0;flex-shrink:0
+}
+.cdot{
+  width:clamp(6px,1vw,14px);height:clamp(6px,1vw,14px);
+  border-radius:50%;background:#1a1a1a;transition:background .3s
+}
+.cdot.on{background:#39FF14}
+
+/* ── STATS STRIP ── */
+.stats-strip{
+  display:flex;border-top:1px solid #111;
+  padding:clamp(8px,1.2vh,16px) 0;flex-shrink:0
+}
+.ss-item{flex:1;text-align:center}
+.ss-val{font-size:clamp(14px,2.2vw,32px);font-weight:900;color:#fff}
+.ss-label{
+  font-size:clamp(9px,1vw,14px);color:#444;
+  text-transform:uppercase;letter-spacing:0.12em;margin-top:3px
+}
+
+/* ── SCANNING STATE ── */
+#fc-empty{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:clamp(8px,1.5vh,20px)
+}
+#fc-scanning{
+  font-size:clamp(20px,4vw,56px);font-weight:900;color:#39FF14;
+  animation:pulse 1.5s ease-in-out infinite
+}
+#fc-msg{font-size:clamp(12px,1.8vw,24px);color:#333;font-weight:700;text-align:center}
+#fc-countdown{font-size:clamp(11px,1.5vw,20px);color:#222;text-align:center}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.2}}
+
+/* ── TILE GRID ── */
+.tile-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:clamp(6px,1vw,16px);overflow-y:auto;flex:1
+}
+.tile-grid::-webkit-scrollbar{width:4px;background:#000}
+.tile-grid::-webkit-scrollbar-thumb{background:#1a1a1a}
+.g-tile{
+  background:#39FF14;color:#000;
+  font-size:clamp(13px,2vw,28px);font-weight:800;
+  padding:clamp(10px,1.8vh,22px) clamp(10px,1.5vw,20px);
+  cursor:pointer;border-radius:2px;transition:filter .1s;
+  font-family:'Inter',sans-serif;line-height:1.2
+}
+.g-tile:hover{filter:brightness(1.1)}
+.g-tile:active{filter:brightness(0.85)}
+
+/* ── CONFIRM ── */
+.confirm-data{margin:clamp(10px,2vh,28px) 0 clamp(16px,3vh,40px);flex:1}
+.confirm-line{
+  font-size:clamp(22px,4.5vw,64px);font-weight:900;color:#fff;line-height:1.25
+}
+.confirm-btns{display:flex;gap:clamp(10px,2vw,28px);flex-shrink:0}
+.use-btn,.try-btn{
+  font-size:clamp(15px,2.5vw,34px);font-weight:900;
+  padding:clamp(12px,2vh,24px) clamp(20px,3.5vw,52px);
+  border:none;cursor:pointer;font-family:'Inter',sans-serif;border-radius:2px
+}
+.use-btn{background:#39FF14;color:#000}
+.try-btn{background:#555;color:#000}
+
+/* ── API/OPENSKY SETUP ── */
+.api-note{
+  color:#777;font-size:clamp(12px,1.8vw,22px);
+  line-height:1.75;margin-bottom:clamp(14px,2.5vh,32px)
+}
+.api-note strong{color:#39FF14}
+.field-label{
+  color:#444;font-size:clamp(10px,1.3vw,18px);
+  font-weight:700;letter-spacing:0.1em;text-transform:uppercase;
+  margin-bottom:clamp(4px,0.8vh,10px)
+}
+</style>
+</head>
+<body style="overscroll-behavior-x: auto;">
+<div id="root">
+
+<!-- ══════════════════════════════════════════
+     SETTINGS HOME
+══════════════════════════════════════════ -->
+<div class="screen active" id="scr-settings">
+  <div class="topbar">
+    <span></span>
+    <button class="plane-btn" onclick="goHome()">✈</button>
+  </div>
+  <div class="screen-label">Settings</div>
+  <button class="green-btn" onclick="showScreen(&#39;scr-overhead-setup&#39;)">Display what's overhead</button>
+  <button class="green-btn" onclick="showScreen(&#39;scr-track-setup&#39;)">Track a flight now</button>
+  <button class="green-btn sm" id="apikey-btn" onclick="showScreen(&#39;scr-apikey&#39;)">⚙  AviationStack key: saved ✓</button>
+  <button class="green-btn sm" id="opensky-btn" onclick="showScreen(&#39;scr-opensky&#39;)" style="margin-top:0">⚙  OpenSky account (removes rate limit)</button>
+</div>
+
+<!-- ══════════════════════════════════════════
+     OVERHEAD SETUP
+══════════════════════════════════════════ -->
+<div class="screen" id="scr-overhead-setup">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen(&#39;scr-settings&#39;)">‹</button>
+    <button class="plane-btn" onclick="goHome()">✈</button>
+  </div>
+  <div class="screen-label">What's overhead</div>
+  <button class="green-btn" onclick="scanLocation()">Scan my location</button>
+  <div class="input-row">
+    <input type="text" id="zip-input" placeholder="Enter zip code" maxlength="5" inputmode="numeric" onkeydown="if(event.key===&#39;Enter&#39;)submitZip()">
+    <button class="enter-btn" onclick="submitZip()">Enter</button>
+  </div>
+  <div class="status-msg" id="overhead-status"></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     OVERHEAD DISPLAY
+══════════════════════════════════════════ -->
+<div class="screen" id="scr-display">
+  <div class="topbar">
+    <button class="back-btn" onclick="stopOverhead();showScreen(&#39;scr-overhead-setup&#39;)">‹</button>
+    <button class="plane-btn" onclick="stopOverhead();goHome()">✈</button>
+  </div>
+
+  <!-- scanning state -->
+  <div id="fc-empty">
+    <div id="fc-scanning">✈ Scanning…</div>
+    <div id="fc-msg"></div>
+    <div id="fc-countdown"></div>
+  </div>
+
+  <!-- live content -->
+  <div id="fc-content" style="display:none;flex-direction:column;flex:1;min-height:0">
+    <div class="display-main">
+      <div class="flight-board">
+        <!-- LOGO -->
+        <div class="logo-wrap">
+          <div class="logo-box" id="logo-box">
+            <img id="logo-img" src="file:///Users/billy/Downloads/index_1.html" alt="">
+            <div class="logo-txt" id="logo-txt"></div>
+          </div>
+          <div class="logo-stripe" id="logo-stripe"></div>
+        </div>
+        <!-- INFO -->
+        <div class="flight-info">
+          <div class="fi-label">Flights overhead</div>
+          <div class="fi-airline" id="fi-airline">—</div>
+          <div class="fi-route" id="fi-route">—</div>
+          <div class="fi-type" id="fi-type">—</div>
+        </div>
+      </div>
+
+      <div class="flight-stats">
+        <div class="stat-line" id="stat-altspd">Alt: —&nbsp;&nbsp; Spd: —</div>
+        <div class="stat-line" id="stat-trkvr">Trk: —&nbsp;&nbsp; Vr: —</div>
+      </div>
+    </div>
+
+    <div class="counter-bar" id="counter-bar"></div>
+
+    <div class="stats-strip" id="stats-strip" style="display:none">
+      <div class="ss-item"><div class="ss-val" id="ss-count">0</div><div class="ss-label">Aircraft</div></div>
+      <div class="ss-item"><div class="ss-val" id="ss-alt">—</div><div class="ss-label">Avg Alt</div></div>
+      <div class="ss-item"><div class="ss-val" id="ss-spd">—</div><div class="ss-label">Avg Spd</div></div>
+      <div class="ss-item"><div class="ss-val" id="ss-climbing">—</div><div class="ss-label">Climbing</div></div>
+    </div>
+  </div>
+
+  <!-- TICKER -->
+  <div class="ticker" id="ticker" style="display:none">
+    <div class="ticker-track" id="ticker-track"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TRACK A FLIGHT SETUP
+══════════════════════════════════════════ -->
+<div class="screen" id="scr-track-setup">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen(&#39;scr-settings&#39;)">‹</button>
+    <button class="plane-btn" onclick="goHome()">✈</button>
+  </div>
+  <div class="screen-label">Track a flight</div>
+  <button class="green-btn" onclick="showScreen(&#39;scr-airline-search&#39;)">Search by airline</button>
+  <div class="input-row">
+    <input type="text" id="flight-num-input" placeholder="Enter flight number" style="text-transform:uppercase" onkeydown="if(event.key===&#39;Enter&#39;)submitFlightNum()">
+    <button class="enter-btn" onclick="submitFlightNum()">Enter</button>
+  </div>
+  <div class="status-msg" id="track-status"></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SEARCH BY AIRLINE
+══════════════════════════════════════════ -->
+<div class="screen" id="scr-airline-search">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen(&#39;scr-track-setup&#39;)">‹</button>
+    <button class="plane-btn" onclick="goHome()">✈</button>
+  </div>
+  <div class="screen-label">Search by airline</div>
+  <div class="tile-grid" id="airline-grid"><div class="g-tile" onclick="selectAirline(&#39;EIN&#39;,&#39;Aer Lingus&#39;)">
+       Aer Lingus
+     </div><div class="g-tile" onclick="selectAirline(&#39;AMX&#39;,&#39;AeroMexico&#39;)">
+       AeroMexico
+     </div><div class="g-tile" onclick="selectAirline(&#39;ACA&#39;,&#39;Air Canada&#39;)">
+       Air Canada
+     </div><div class="g-tile" onclick="selectAirline(&#39;AFR&#39;,&#39;Air France&#39;)">
+       Air France
+     </div><div class="g-tile" onclick="selectAirline(&#39;ASA&#39;,&#39;Alaska&#39;)">
+       Alaska
+     </div><div class="g-tile" onclick="selectAirline(&#39;AAL&#39;,&#39;American&#39;)">
+       American
+     </div><div class="g-tile" onclick="selectAirline(&#39;ANA&#39;,&#39;ANA&#39;)">
+       ANA
+     </div><div class="g-tile" onclick="selectAirline(&#39;BAW&#39;,&#39;British Airways&#39;)">
+       British Airways
+     </div><div class="g-tile" onclick="selectAirline(&#39;CPA&#39;,&#39;Cathay Pacific&#39;)">
+       Cathay Pacific
+     </div><div class="g-tile" onclick="selectAirline(&#39;DAL&#39;,&#39;Delta&#39;)">
+       Delta
+     </div><div class="g-tile" onclick="selectAirline(&#39;UAE&#39;,&#39;Emirates&#39;)">
+       Emirates
+     </div><div class="g-tile" onclick="selectAirline(&#39;FDX&#39;,&#39;FedEx&#39;)">
+       FedEx
+     </div><div class="g-tile" onclick="selectAirline(&#39;FFT&#39;,&#39;Frontier&#39;)">
+       Frontier
+     </div><div class="g-tile" onclick="selectAirline(&#39;HAL&#39;,&#39;Hawaiian&#39;)">
+       Hawaiian
+     </div><div class="g-tile" onclick="selectAirline(&#39;JAL&#39;,&#39;JAL&#39;)">
+       JAL
+     </div><div class="g-tile" onclick="selectAirline(&#39;JBU&#39;,&#39;JetBlue&#39;)">
+       JetBlue
+     </div><div class="g-tile" onclick="selectAirline(&#39;KLM&#39;,&#39;KLM&#39;)">
+       KLM
+     </div><div class="g-tile" onclick="selectAirline(&#39;KAL&#39;,&#39;Korean Air&#39;)">
+       Korean Air
+     </div><div class="g-tile" onclick="selectAirline(&#39;DLH&#39;,&#39;Lufthansa&#39;)">
+       Lufthansa
+     </div><div class="g-tile" onclick="selectAirline(&#39;QFA&#39;,&#39;Qantas&#39;)">
+       Qantas
+     </div><div class="g-tile" onclick="selectAirline(&#39;QTR&#39;,&#39;Qatar Airways&#39;)">
+       Qatar Airways
+     </div><div class="g-tile" onclick="selectAirline(&#39;RPA&#39;,&#39;Republic&#39;)">
+       Republic
+     </div><div class="g-tile" onclick="selectAirline(&#39;SIA&#39;,&#39;Singapore Air&#39;)">
+       Singapore Air
+     </div><div class="g-tile" onclick="selectAirline(&#39;SKW&#39;,&#39;SkyWest&#39;)">
+       SkyWest
+     </div><div class="g-tile" onclick="selectAirline(&#39;SWA&#39;,&#39;Southwest&#39;)">
+       Southwest
+     </div><div class="g-tile" onclick="selectAirline(&#39;NKS&#39;,&#39;Spirit&#39;)">
+       Spirit
+     </div><div class="g-tile" onclick="selectAirline(&#39;THY&#39;,&#39;Turkish Airlines&#39;)">
+       Turkish Airlines
+     </div><div class="g-tile" onclick="selectAirline(&#39;UAL&#39;,&#39;United&#39;)">
+       United
+     </div><div class="g-tile" onclick="selectAirline(&#39;UPS&#39;,&#39;UPS Air&#39;)">
+       UPS Air
+     </div><div class="g-tile" onclick="selectAirline(&#39;WJA&#39;,&#39;WestJet&#39;)">
+       WestJet
+     </div></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     FLIGHT LIST FOR AIRLINE
+══════════════════════════════════════════ -->
+<div class="screen" id="scr-flight-list">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen(&#39;scr-airline-search&#39;)">‹</button>
+    <button class="plane-btn" onclick="goHome()">✈</button>
+  </div>
+  <div class="screen-label" id="flight-list-label">Displaying — flights</div>
+  <div class="tile-grid" id="flight-list-grid"></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     FLIGHT CONFIRM
+══════════════════════════════════════════ -->
+<div class="screen" id="scr-confirm">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen(&#39;scr-airline-search&#39;)">‹</button>
+    <button class="plane-btn" onclick="goHome()">✈</button>
+  </div>
+  <div class="screen-label">You have selected</div>
+  <div class="confirm-data">
+    <div class="confirm-line" id="conf-num">—</div>
+    <div class="confirm-line" id="conf-route">—</div>
+    <div class="confirm-line" id="conf-times">Dates and times</div>
+  </div>
+  <div class="confirm-btns">
+    <button class="use-btn" onclick="useThisFlight()">Use this</button>
+    <button class="try-btn" onclick="showScreen(&#39;scr-airline-search&#39;)">Try again</button>
+  </div>
+  <div class="status-msg" id="confirm-status"></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     FLIGHT STATUS DISPLAY
+══════════════════════════════════════════ -->
+<div class="screen" id="scr-flight-status">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen(&#39;scr-track-setup&#39;)">‹</button>
+    <button class="plane-btn" onclick="goHome()">✈</button>
+  </div>
+
+  <div class="display-main" style="flex:1">
+    <div class="flight-board">
+      <div class="logo-wrap">
+        <div class="logo-box" id="status-logo-box">
+          <img id="status-logo-img" src="file:///Users/billy/Downloads/index_1.html" alt="">
+          <div class="logo-txt" id="status-logo-txt"></div>
+        </div>
+        <div class="logo-stripe" id="status-logo-stripe"></div>
+      </div>
+      <div class="flight-info">
+        <div class="fi-label">Flight tracking</div>
+        <div class="fi-airline" id="st-num">—</div>
+        <div class="fi-route" id="st-route">—</div>
+        <div class="fi-type" id="st-type">—</div>
+      </div>
+    </div>
+
+    <div class="flight-stats">
+      <div class="stat-line" id="st-time">—</div>
+      <div class="status-line" id="st-status">—</div>
+    </div>
+  </div>
+
+  <!-- TICKER -->
+  <div class="ticker">
+    <div class="ticker-track" id="status-ticker-track"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     AVIATIONSTACK API KEY
+══════════════════════════════════════════ -->
+<div class="screen" id="scr-apikey">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen(&#39;scr-settings&#39;)">‹</button>
+    <button class="plane-btn" onclick="goHome()">✈</button>
+  </div>
+  <div class="screen-label">AviationStack API key</div>
+  <p class="api-note">
+    Get a free key at <strong>aviationstack.com</strong><br>
+    Free tier: 500 requests/month<br>
+    Required for flight status — in air / delayed / landed<br>
+    Saved locally on this device only.
+  </p>
+  <div class="input-row">
+    <input type="text" id="apikey-input" placeholder="Paste your API key here">
+    <button class="enter-btn" onclick="saveApiKey()">Save</button>
+  </div>
+  <div class="status-msg" id="apikey-status"></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     OPENSKY CREDENTIALS
+══════════════════════════════════════════ -->
+<div class="screen" id="scr-opensky">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen(&#39;scr-settings&#39;)">‹</button>
+    <button class="plane-btn" onclick="goHome()">✈</button>
+  </div>
+  <div class="screen-label">OpenSky account</div>
+  <p class="api-note">
+    Free account at <strong>opensky-network.org</strong><br>
+    Removes the anonymous rate limit so data refreshes reliably every 20 seconds.<br>
+    Credentials saved locally on this device only.
+  </p>
+  <div style="margin-bottom:clamp(10px,2vh,20px)">
+    <div class="field-label">Username</div>
+    <div class="input-row" style="margin-top:0">
+      <input type="text" id="opensky-user" placeholder="OpenSky username" autocomplete="off">
+    </div>
+  </div>
+  <div style="margin-bottom:clamp(10px,2vh,20px)">
+    <div class="field-label">Password</div>
+    <div class="input-row" style="margin-top:0">
+      <input type="password" id="opensky-pass" placeholder="OpenSky password" autocomplete="off">
+    </div>
+  </div>
+  <button class="green-btn sm" onclick="saveOpenSkyCredentials()">Save credentials</button>
+  <button class="green-btn sm" onclick="clearOpenSkyCredentials()" style="background:#1a1a1a;color:#555;margin-top:0">Clear saved credentials</button>
+  <div class="status-msg" id="opensky-status"></div>
+</div>
+
+</div><!-- #root -->
+
+<script>
+// ─── AIRLINE DATA ────────────────────────────────────────────────────────────
+const AIRLINES = {
+  AAL:{name:'American',        color:'#CC0000'},
+  UAL:{name:'United',          color:'#1A5EB8'},
+  DAL:{name:'Delta',           color:'#9B2335'},
+  SWA:{name:'Southwest',       color:'#304CB2'},
+  FFT:{name:'Frontier',        color:'#59BEC9'},
+  NKS:{name:'Spirit',          color:'#FFDD00'},
+  ASA:{name:'Alaska',          color:'#00537B'},
+  JBU:{name:'JetBlue',         color:'#003876'},
+  HAL:{name:'Hawaiian',        color:'#4B286D'},
+  SKW:{name:'SkyWest',         color:'#002B5C'},
+  RPA:{name:'Republic',        color:'#003087'},
+  FDX:{name:'FedEx',           color:'#4D148C'},
+  UPS:{name:'UPS Air',         color:'#351C15'},
+  BAW:{name:'British Airways', color:'#075AAA'},
+  DLH:{name:'Lufthansa',       color:'#05164D'},
+  AFR:{name:'Air France',      color:'#002157'},
+  KLM:{name:'KLM',             color:'#00A1DE'},
+  UAE:{name:'Emirates',        color:'#C69214'},
+  QTR:{name:'Qatar Airways',   color:'#5C0632'},
+  ACA:{name:'Air Canada',      color:'#D52B1E'},
+  WJA:{name:'WestJet',         color:'#00338D'},
+  AMX:{name:'AeroMexico',      color:'#006CB7'},
+  CPA:{name:'Cathay Pacific',  color:'#006564'},
+  SIA:{name:'Singapore Air',   color:'#0032A0'},
+  ANA:{name:'ANA',             color:'#1A3A6B'},
+  JAL:{name:'JAL',             color:'#E60012'},
+  KAL:{name:'Korean Air',      color:'#00256C'},
+  THY:{name:'Turkish Airlines',color:'#C8102E'},
+  QFA:{name:'Qantas',          color:'#E40000'},
+  EIN:{name:'Aer Lingus',      color:'#006A4E'},
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let userLat=null, userLon=null;
+let overheadFlights=[], currentIdx=0;
+let overheadTimer=null, fetchTimer=null, retryCountdown=null;
+let selectedFlight=null, selectedAirlineIcao='';
+let aviationKey  = localStorage.getItem('aviationKey')  || '';
+let openskyUser  = localStorage.getItem('openskyUser')  || '';
+let openskyPass  = localStorage.getItem('openskyPass')  || '';
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goHome(){ stopOverhead(); showScreen('scr-settings'); }
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function getIcao(cs){ return cs ? cs.replace(/[0-9\s]/g,'').substring(0,3).toUpperCase() : ''; }
+function mToFt(m){  return m ? Math.round(m*3.28084) : null; }
+function msToMph(ms){ return ms ? Math.round(ms*2.23694) : null; }
+function fmtAlt(ft){ return ft>=1000 ? (ft/1000).toFixed(1)+'kft' : ft+'ft'; }
+function degCard(d){
+  if(d==null) return '---';
+  return ['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
+}
+function fmtVr(ms){
+  if(!ms||Math.abs(ms)<0.5) return {txt:'0 ft/s', col:'#fff'};
+  const fps = Math.round(ms*3.28084);
+  return fps>0 ? {txt:'+'+fps+' ft/s', col:'#39FF14'}
+               : {txt: fps+' ft/s',    col:'#FF3333'};
+}
+
+function setLogo(imgEl, txtEl, stripeEl, icao){
+  const info  = AIRLINES[icao];
+  const color = info ? info.color : '#1A40CC';
+  if(stripeEl) stripeEl.style.background = color;
+  imgEl.onload  = ()=>{ imgEl.style.display='block'; txtEl.style.display='none'; };
+  imgEl.onerror = ()=>{
+    imgEl.style.display='none';
+    txtEl.style.display='flex';
+    txtEl.textContent = icao||'?';
+    txtEl.style.background = color;
+  };
+  imgEl.src = `https://www.gstatic.com/flights/airline_logos/70px/${icao}.png`;
+}
+
+// ─── TICKER ──────────────────────────────────────────────────────────────────
+function buildTicker(trackId, flights){
+  const track = document.getElementById(trackId);
+  if(!track) return;
+  if(!flights||!flights.length){ track.innerHTML=''; return; }
+  const items = flights.slice(0,12).map(s=>{
+    const cs   = (s[1]||'').trim();
+    const icao = getIcao(cs);
+    const name = AIRLINES[icao] ? AIRLINES[icao].name : icao;
+    const alt  = mToFt(s[7]);
+    const spd  = msToMph(s[9]);
+    return `<span>${cs} <span class="dim">·</span> ${name} <span class="dim">·</span> `
+      + `${alt?fmtAlt(alt):'---'} <span class="dim">·</span> ${spd?spd+'mph':'---'}</span>`;
+  });
+  // Double for seamless loop
+  const html = items.join('') + items.join('');
+  track.innerHTML = html;
+  // Adjust animation speed to content length
+  const totalChars = track.textContent.length;
+  const dur = Math.max(18, Math.round(totalChars * 0.18));
+  track.style.animationDuration = dur + 's';
+}
+
+function buildStatusTicker(flightNum, dep, arr, status){
+  const track = document.getElementById('status-ticker-track');
+  if(!track) return;
+  const items = [
+    `<span>${flightNum}</span>`,
+    `<span class="dim">·</span>`,
+    `<span>${dep} → ${arr}</span>`,
+    `<span class="dim">·</span>`,
+    `<span>${status.toUpperCase()}</span>`,
+    `<span class="dim">·</span>`,
+    `<span>${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>`,
+    `<span class="dim">·</span>`,
+  ];
+  const html = items.join('') + items.join('');
+  track.innerHTML = html;
+}
+
+// ─── SETTINGS INIT ───────────────────────────────────────────────────────────
+function updateApiKeyBtn(){
+  document.getElementById('apikey-btn').textContent =
+    aviationKey ? '⚙  AviationStack key: saved ✓' : '⚙  AviationStack API key';
+}
+function updateOpenSkyBtn(){
+  document.getElementById('opensky-btn').textContent =
+    openskyUser ? `⚙  OpenSky: ${openskyUser} ✓` : '⚙  OpenSky account (removes rate limit)';
+}
+updateApiKeyBtn(); updateOpenSkyBtn();
+
+function saveApiKey(){
+  const key = document.getElementById('apikey-input').value.trim();
+  if(!key) return;
+  aviationKey = key; localStorage.setItem('aviationKey', key);
+  document.getElementById('apikey-status').textContent = '✓ API key saved!';
+  updateApiKeyBtn();
+  setTimeout(()=>showScreen('scr-settings'), 1200);
+}
+function saveOpenSkyCredentials(){
+  const u = document.getElementById('opensky-user').value.trim();
+  const p = document.getElementById('opensky-pass').value;
+  if(!u||!p){ document.getElementById('opensky-status').textContent='Enter both fields'; return; }
+  openskyUser=u; openskyPass=p;
+  localStorage.setItem('openskyUser',u); localStorage.setItem('openskyPass',p);
+  document.getElementById('opensky-status').textContent = '✓ Credentials saved!';
+  updateOpenSkyBtn();
+  setTimeout(()=>showScreen('scr-settings'), 1200);
+}
+function clearOpenSkyCredentials(){
+  openskyUser=''; openskyPass='';
+  localStorage.removeItem('openskyUser'); localStorage.removeItem('openskyPass');
+  document.getElementById('opensky-user').value='';
+  document.getElementById('opensky-pass').value='';
+  document.getElementById('opensky-status').textContent = 'Credentials cleared';
+  updateOpenSkyBtn();
+}
+
+// ─── OVERHEAD MODE ───────────────────────────────────────────────────────────
+async function scanLocation(){
+  const st = document.getElementById('overhead-status');
+  if(!navigator.geolocation){ st.textContent='GPS not available — enter zip code'; return; }
+  st.textContent='Getting your location…';
+  navigator.geolocation.getCurrentPosition(
+    pos=>{ userLat=pos.coords.latitude; userLon=pos.coords.longitude;
+           st.textContent='Location found!'; startOverhead(); },
+    ()=>{ st.textContent='GPS denied — please enter zip code below'; }
+  );
+}
+async function submitZip(){
+  const zip = document.getElementById('zip-input').value.trim();
+  if(!zip||zip.length<5) return;
+  const st = document.getElementById('overhead-status');
+  st.textContent='Looking up location…';
+  try{
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?postalcode=${zip}&country=US&format=json&limit=1`);
+    const d = await r.json();
+    if(!d.length){ st.textContent='ZIP not found'; return; }
+    userLat=parseFloat(d[0].lat); userLon=parseFloat(d[0].lon);
+    st.textContent='Location set!';
+    startOverhead();
+  }catch(e){ st.textContent='Error: '+e.message; }
+}
+
+function startOverhead(){
+  showScreen('scr-display');
+  showScanning('Scanning for flights…','');
+  document.getElementById('fc-content').style.display='none';
+  document.getElementById('ticker').style.display='none';
+  loadOverheadFlights();
+  fetchTimer = setInterval(loadOverheadFlights, 20000);
+}
+function stopOverhead(){
+  clearInterval(overheadTimer); clearInterval(fetchTimer); clearInterval(retryCountdown);
+  overheadTimer=null; fetchTimer=null; retryCountdown=null;
+}
+function showScanning(msg, sub){
+  document.getElementById('fc-empty').style.display='flex';
+  document.getElementById('fc-scanning').style.display='block';
+  document.getElementById('fc-msg').textContent = msg||'';
+  document.getElementById('fc-countdown').textContent = sub||'';
+}
+function hideScanning(){
+  document.getElementById('fc-empty').style.display='none';
+}
+function startRetryCountdown(secs){
+  clearInterval(retryCountdown);
+  let t = secs;
+  const hint = openskyUser ? '' : 'Add OpenSky account in Settings for fewer limits';
+  showScanning(hint||'Waiting for OpenSky…', `Retrying in ${t}s`);
+  if(hint) document.getElementById('fc-scanning').textContent='⏳ Rate limited';
+  retryCountdown = setInterval(()=>{
+    t--;
+    document.getElementById('fc-countdown').textContent=`Retrying in ${t}s`;
+    if(t<=0){ clearInterval(retryCountdown); loadOverheadFlights(); }
+  }, 1000);
+}
+
+async function loadOverheadFlights(){
+  if(!userLat) return;
+  const deg=25/69, cosLat=Math.cos(userLat*Math.PI/180);
+  const url=`https://opensky-network.org/api/states/all`
+    +`?lamin=${(userLat-deg).toFixed(4)}&lomin=${(userLon-deg/cosLat).toFixed(4)}`
+    +`&lamax=${(userLat+deg).toFixed(4)}&lomax=${(userLon+deg/cosLat).toFixed(4)}`;
+  const headers={};
+  if(openskyUser&&openskyPass)
+    headers['Authorization']='Basic '+btoa(openskyUser+':'+openskyPass);
+  try{
+    const r=await fetch(url,{headers});
+    if(r.status===429){ startRetryCountdown(20); return; }
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    overheadFlights=(d.states||[]).filter(s=>s[5]&&s[6]&&!s[8]);
+    overheadFlights.sort((a,b)=>(b[7]||0)-(a[7]||0));
+    updateStatsStrip();
+    if(overheadFlights.length){
+      clearInterval(overheadTimer);
+      currentIdx=0;
+      renderFlightCard(0);
+      hideScanning();
+      document.getElementById('fc-content').style.display='flex';
+      document.getElementById('ticker').style.display='flex';
+      buildDots();
+      buildTicker('ticker-track', overheadFlights);
+      overheadTimer=setInterval(()=>{
+        currentIdx=(currentIdx+1)%overheadFlights.length;
+        renderFlightCard(currentIdx);
+        updateDots();
+      },5000);
+    }else{
+      document.getElementById('fc-content').style.display='none';
+      document.getElementById('ticker').style.display='none';
+      showScanning('No flights in range right now','Refreshing in 20s');
+      document.getElementById('fc-scanning').textContent='✈ Clear skies';
+      document.getElementById('stats-strip').style.display='none';
+    }
+  }catch(e){ startRetryCountdown(20); }
+}
+
+function renderFlightCard(idx){
+  const s=overheadFlights[idx]; if(!s) return;
+  const cs     =(s[1]||'').trim();
+  const icao   =getIcao(cs);
+  const airline=AIRLINES[icao]?AIRLINES[icao].name:(icao||cs||'Unknown');
+  const altFt  =mToFt(s[13]||s[7]);
+  const spdMph =msToMph(s[9]);
+  const hdg    =s[10]?Math.round(s[10]):null;
+  const vr     =fmtVr(s[11]);
+  const orig   =(s[2]||'---').toUpperCase().substring(0,2);
+
+  document.getElementById('fi-airline').textContent = airline;
+  document.getElementById('fi-route').textContent   = orig+' → ???';
+  document.getElementById('fi-type').textContent    = cs||'—';
+  document.getElementById('stat-altspd').textContent=
+    `Alt: ${altFt?fmtAlt(altFt):'---'}    Spd: ${spdMph?spdMph+'mph':'---'}`;
+  const tv=document.getElementById('stat-trkvr');
+  tv.textContent=`Trk: ${hdg!=null?hdg+'° '+degCard(hdg):'---'}    Vr: ${vr.txt}`;
+  tv.style.color=vr.col;
+  setLogo(document.getElementById('logo-img'),
+          document.getElementById('logo-txt'),
+          document.getElementById('logo-stripe'), icao);
+}
+
+function buildDots(){
+  const bar=document.getElementById('counter-bar');
+  const max=Math.min(overheadFlights.length,16);
+  bar.innerHTML=Array.from({length:max},(_,i)=>
+    `<div class="cdot${i===0?' on':''}" id="dot-${i}"></div>`).join('');
+}
+function updateDots(){
+  document.querySelectorAll('.cdot').forEach((d,i)=>
+    d.classList.toggle('on', i===currentIdx%16));
+}
+function updateStatsStrip(){
+  const alts    =overheadFlights.filter(s=>s[7]).map(s=>mToFt(s[7]));
+  const spds    =overheadFlights.filter(s=>s[9]).map(s=>msToMph(s[9]));
+  const climbing=overheadFlights.filter(s=>s[11]&&s[11]>0.5).length;
+  document.getElementById('ss-count').textContent   =overheadFlights.length;
+  document.getElementById('ss-alt').textContent     =alts.length
+    ?Math.round(alts.reduce((a,b)=>a+b)/alts.length/100)*100+'ft':'—';
+  document.getElementById('ss-spd').textContent     =spds.length
+    ?Math.round(spds.reduce((a,b)=>a+b)/spds.length)+'mph':'—';
+  document.getElementById('ss-climbing').textContent=climbing;
+  document.getElementById('stats-strip').style.display='flex';
+}
+
+// ─── AIRLINE / FLIGHT GRIDS ──────────────────────────────────────────────────
+(function buildAirlineGrid(){
+  const grid=document.getElementById('airline-grid');
+  const sorted=Object.entries(AIRLINES).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  grid.innerHTML=sorted.map(([icao,info])=>
+    `<div class="g-tile" onclick="selectAirline('${icao}','${info.name.replace(/'/g,"\\'")}')">
+       ${info.name}
+     </div>`).join('');
+})();
+
+function selectAirline(icao,name){
+  selectedAirlineIcao=icao;
+  document.getElementById('flight-list-label').textContent='Displaying '+name+' flights';
+  const nums=Array.from({length:18},(_,i)=>`${icao}${(101+i*13)%900+100}`);
+  document.getElementById('flight-list-grid').innerHTML=nums.map(f=>
+    `<div class="g-tile" onclick="confirmFlight('${f}')">${f}</div>`).join('');
+  showScreen('scr-flight-list');
+}
+
+// ─── TRACK A FLIGHT ──────────────────────────────────────────────────────────
+function submitFlightNum(){
+  const num=document.getElementById('flight-num-input').value.trim().toUpperCase();
+  if(!num) return; selectedFlight=num; prepareConfirm(num);
+}
+function confirmFlight(fn){ selectedFlight=fn; prepareConfirm(fn); }
+
+function prepareConfirm(fn){
+  document.getElementById('conf-num').textContent   =fn;
+  document.getElementById('conf-route').textContent ='Departure → Arrival';
+  document.getElementById('conf-times').textContent ='Dates and times';
+  document.getElementById('confirm-status').textContent='';
+  showScreen('scr-confirm');
+  if(aviationKey) fetchFlightInfo(fn);
+  else document.getElementById('confirm-status').textContent=
+    'Add AviationStack key in Settings for live data';
+}
+async function fetchFlightInfo(fn){
+  const st=document.getElementById('confirm-status');
+  st.textContent='Looking up flight…';
+  try{
+    const r=await fetch(`https://api.aviationstack.com/v1/flights?access_key=${aviationKey}&flight_iata=${fn}&limit=1`);
+    const d=await r.json(); const f=d.data&&d.data[0];
+    if(!f){ st.textContent='Flight not found'; return; }
+    const dep=f.departure?.iata||'???', arr=f.arrival?.iata||'???';
+    const dt=f.departure?.scheduled?new Date(f.departure.scheduled).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'—';
+    const at=f.arrival?.scheduled?new Date(f.arrival.scheduled).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'—';
+    document.getElementById('conf-route').textContent=dep+' → '+arr;
+    document.getElementById('conf-times').textContent=dt+'  →  '+at;
+    st.textContent='';
+  }catch(e){ st.textContent='Error: '+e.message; }
+}
+async function useThisFlight(){
+  if(!selectedFlight) return;
+  if(!aviationKey){
+    document.getElementById('confirm-status').textContent='Add AviationStack key first (Settings ↗)';
+    setTimeout(()=>showScreen('scr-apikey'),1400); return;
+  }
+  const st=document.getElementById('confirm-status');
+  st.textContent='Fetching live status…';
+  try{
+    const r=await fetch(`https://api.aviationstack.com/v1/flights?access_key=${aviationKey}&flight_iata=${selectedFlight}&limit=1`);
+    const d=await r.json(); const f=d.data&&d.data[0];
+    if(!f){ st.textContent='Flight not found'; return; }
+    renderFlightStatus(f);
+  }catch(e){ st.textContent='Error: '+e.message; }
+}
+
+function renderFlightStatus(f){
+  const icao     =getIcao(f.flight?.iata||'');
+  const dep      =f.departure?.iata||'???';
+  const arr      =f.arrival?.iata||'???';
+  const status   =(f.flight_status||'unknown').toLowerCase();
+  const flightNum=f.flight?.iata||selectedFlight;
+
+  document.getElementById('st-num').textContent  =flightNum;
+  document.getElementById('st-route').textContent=dep+' → '+arr;
+  document.getElementById('st-type').textContent =f.aircraft?.iata||'—';
+  setLogo(document.getElementById('status-logo-img'),
+          document.getElementById('status-logo-txt'),
+          document.getElementById('status-logo-stripe'), icao);
+
+  const timeEl  =document.getElementById('st-time');
+  const statusEl=document.getElementById('st-status');
+  statusEl.className='status-line';
+
+  if(status==='active'||status==='en-route'){
+    const arrT=f.arrival?.estimated?new Date(f.arrival.estimated):null;
+    const now=new Date();
+    timeEl.textContent=arrT&&arrT>now
+      ?`Lands in: ${Math.floor(Math.round((arrT-now)/60000)/60)}h ${Math.round((arrT-now)/60000)%60}min`
+      :'In flight';
+    statusEl.textContent='Flight is in the air!';
+    statusEl.classList.add('status-yellow');
+    document.getElementById('status-logo-stripe').style.background='#FFD700';
+  }else if(status==='landed'){
+    const depT=f.departure?.actual?new Date(f.departure.actual):null;
+    const arrT=f.arrival?.actual?new Date(f.arrival.actual):null;
+    timeEl.textContent=depT&&arrT
+      ?`Flight time: ${Math.floor(Math.round((arrT-depT)/60000)/60)}h ${Math.round((arrT-depT)/60000)%60}min`
+      :'Flight time: —';
+    statusEl.textContent='Flight has landed';
+    statusEl.classList.add('status-green');
+    document.getElementById('status-logo-stripe').style.background='#39FF14';
+  }else if(status==='delayed'||status==='incident'){
+    timeEl.textContent='Departure time: '+(f.departure?.scheduled
+      ?new Date(f.departure.scheduled).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'—');
+    statusEl.textContent='Flight is delayed';
+    statusEl.classList.add('status-red');
+    document.getElementById('status-logo-stripe').style.background='#FF3333';
+  }else if(status==='scheduled'){
+    timeEl.textContent='Departure time: '+(f.departure?.scheduled
+      ?new Date(f.departure.scheduled).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'—');
+    statusEl.textContent='Flight is scheduled';
+    statusEl.style.color='#fff';
+    document.getElementById('status-logo-stripe').style.background='#555';
+  }else if(status==='cancelled'){
+    timeEl.textContent='';
+    statusEl.textContent='Flight is cancelled';
+    statusEl.classList.add('status-red');
+    document.getElementById('status-logo-stripe').style.background='#FF3333';
+  }else{
+    timeEl.textContent='';
+    statusEl.textContent='Status: '+status;
+    statusEl.style.color='#aaa';
+  }
+  buildStatusTicker(flightNum,dep,arr,status);
+  showScreen('scr-flight-status');
+}
+</script>
+
+
+</body></html>
